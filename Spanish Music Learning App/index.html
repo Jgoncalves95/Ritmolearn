@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#14b8a6">
+  <title>RitmoLearn - Learn Spanish Through Music</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.min.js"></script>
+  
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f3f4f6;
+      overscroll-behavior: none;
+    }
+    #root {
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+    }
+    html {
+      height: -webkit-fill-available;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <script type="text/babel" data-type="module">
+    const { useState, useEffect, useRef } = React;
+    const { Play, Home, Book, Trophy, User, Search, ChevronLeft, Music, Check, X, ArrowRight, Settings, Bookmark, RotateCcw, Undo2, Plus, Edit3, Save, Trash2 } = lucideReact;
+
+    // SONG DATABASE - 7 songs only, lyrics added by user
+    const songsDatabase = {
+      easy: [
+        { id: 1, title: "Bailando", artist: "Enrique Iglesias ft. Gente de Zona", difficulty: "Easy", youtubeId: "NUsoVlDFqZg", coverColor: "#FF6B6B", lyrics: [] },
+        { id: 2, title: "Vivir Mi Vida", artist: "Marc Anthony", difficulty: "Easy", youtubeId: "YXnjy5YlDwk", coverColor: "#4ECDC4", lyrics: [] },
+      ],
+      medium: [
+        { id: 3, title: "Khe?", artist: "Rauw Alejandro & Romeo Santos", difficulty: "Medium", youtubeId: "by6GUBBNfs4", coverColor: "#FFE66D", lyrics: [] },
+        { id: 4, title: "Normal", artist: "Feid", difficulty: "Medium", youtubeId: "u7VOVgaRCFg", coverColor: "#F38181", lyrics: [] },
+        { id: 5, title: "Obsesión", artist: "Aventura", difficulty: "Medium", youtubeId: "xqjkKLhNn9s", coverColor: "#AA96DA", lyrics: [] },
+      ],
+      hard: [
+        { id: 6, title: "Baile Inolvidable", artist: "Bad Bunny", difficulty: "Hard", youtubeId: "QaXhOLKvyPU", coverColor: "#6C5CE7", lyrics: [] },
+        { id: 7, title: "Ella Baila Sola", artist: "Eslabon Armado & Peso Pluma", difficulty: "Hard", youtubeId: "lHDkvNuBALU", coverColor: "#E17055", lyrics: [] },
+      ]
+    };
+
+    // ANIMATED BEACH BACKGROUND
+    const AnimatedBeachBackground = ({ scrollProgress }) => {
+      const getSkyGradient = () => {
+        if (scrollProgress < 0.3) return 'linear-gradient(180deg, #87CEEB 0%, #98D8E8 30%, #B0E0E6 60%, #E0F4F8 100%)';
+        if (scrollProgress < 0.6) return 'linear-gradient(180deg, #FF7E5F 0%, #FEB47B 30%, #FFCC80 60%, #FFE0B2 100%)';
+        return 'linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)';
+      };
+      const getWaterColor = () => scrollProgress < 0.3 ? '#20B2AA' : scrollProgress < 0.6 ? '#2E8B8A' : '#1a3a4a';
+      const getSandColor = () => scrollProgress < 0.3 ? '#F4D03F' : scrollProgress < 0.6 ? '#D4A84B' : '#8B7355';
+      const sunY = scrollProgress < 0.5 ? 30 + scrollProgress * 150 : 200;
+      const sunOpacity = scrollProgress < 0.6 ? 1 - scrollProgress * 0.8 : 0;
+      const moonOpacity = scrollProgress > 0.5 ? (scrollProgress - 0.5) * 2 : 0;
+      const starsOpacity = scrollProgress > 0.6 ? (scrollProgress - 0.6) * 2.5 : 0;
+
+      return (
+        <div className="fixed inset-0 overflow-hidden pointer-events-none" style={{ zIndex: 0 }}>
+          <div className="absolute inset-0 transition-all duration-500" style={{ background: getSkyGradient() }} />
+          
+          <div className="absolute inset-0" style={{ opacity: starsOpacity }}>
+            {[...Array(40)].map((_, i) => (
+              <div key={i} className="absolute rounded-full bg-white" style={{
+                width: Math.random() * 3 + 1, height: Math.random() * 3 + 1,
+                left: `${Math.random() * 100}%`, top: `${Math.random() * 50}%`,
+                animation: `twinkle ${2 + Math.random() * 3}s ease-in-out infinite`
+              }} />
+            ))}
+          </div>
+
+          <div className="absolute rounded-full transition-all duration-300" style={{
+            width: 70, height: 70,
+            background: scrollProgress < 0.4 ? 'radial-gradient(circle, #FFD700, #FFA500)' : 'radial-gradient(circle, #FF6B35, #DC143C)',
+            boxShadow: '0 0 60px rgba(255, 200, 0, 0.6)',
+            right: '15%', top: sunY, opacity: sunOpacity
+          }} />
+
+          <div className="absolute rounded-full" style={{
+            width: 50, height: 50,
+            background: 'radial-gradient(circle at 30% 30%, #FFFACD, #F0E68C)',
+            boxShadow: '0 0 30px rgba(255, 250, 205, 0.5)',
+            right: '20%', top: 40, opacity: moonOpacity
+          }} />
+
+          {scrollProgress < 0.7 && (
+            <>
+              <div className="absolute bg-white rounded-full" style={{ width: 100, height: 35, left: '10%', top: '12%', filter: 'blur(6px)', opacity: 0.7 - scrollProgress }} />
+              <div className="absolute bg-white rounded-full" style={{ width: 80, height: 30, left: '60%', top: '8%', filter: 'blur(5px)', opacity: 0.6 - scrollProgress }} />
+            </>
+          )}
+
+          <div className="absolute bottom-0 left-0 right-0 transition-colors duration-500" style={{ height: '32%', background: getWaterColor() }}>
+            <svg className="absolute top-0 left-0 w-full" style={{ transform: 'translateY(-90%)' }} viewBox="0 0 1200 100" preserveAspectRatio="none">
+              <path d="M0,50 C150,100 350,0 600,50 C850,100 1050,0 1200,50 L1200,100 L0,100 Z" fill={getWaterColor()} />
+            </svg>
+          </div>
+
+          <div className="absolute bottom-0 left-0 right-0 transition-colors duration-500" style={{ height: '10%', background: getSandColor() }} />
+
+          <svg className="absolute bottom-[8%] left-[5%]" width="70" height="130" viewBox="0 0 70 130" style={{ opacity: scrollProgress > 0.4 ? 0.9 : 0.4 }}>
+            <path d="M35,130 Q32,90 35,45" stroke={scrollProgress > 0.6 ? '#1a1a2e' : '#2d5016'} strokeWidth="7" fill="none"/>
+            <ellipse cx="35" cy="40" rx="30" ry="12" fill={scrollProgress > 0.6 ? '#1a1a2e' : '#228B22'} transform="rotate(-30 35 40)"/>
+            <ellipse cx="35" cy="40" rx="30" ry="12" fill={scrollProgress > 0.6 ? '#1a1a2e' : '#228B22'} transform="rotate(30 35 40)"/>
+            <ellipse cx="35" cy="40" rx="30" ry="12" fill={scrollProgress > 0.6 ? '#1a1a2e' : '#228B22'} transform="rotate(-60 35 40)"/>
+            <ellipse cx="35" cy="40" rx="30" ry="12" fill={scrollProgress > 0.6 ? '#1a1a2e' : '#228B22'} transform="rotate(60 35 40)"/>
+          </svg>
+          <svg className="absolute bottom-[6%] right-[8%]" width="50" height="100" viewBox="0 0 50 100" style={{ opacity: scrollProgress > 0.4 ? 0.8 : 0.35 }}>
+            <path d="M25,100 Q23,70 27,35" stroke={scrollProgress > 0.6 ? '#1a1a2e' : '#2d5016'} strokeWidth="5" fill="none"/>
+            <ellipse cx="25" cy="32" rx="22" ry="10" fill={scrollProgress > 0.6 ? '#1a1a2e' : '#228B22'} transform="rotate(-25 25 32)"/>
+            <ellipse cx="25" cy="32" rx="22" ry="10" fill={scrollProgress > 0.6 ? '#1a1a2e' : '#228B22'} transform="rotate(25 25 32)"/>
+            <ellipse cx="25" cy="32" rx="22" ry="10" fill={scrollProgress > 0.6 ? '#1a1a2e' : '#228B22'} transform="rotate(-55 25 32)"/>
+          </svg>
+        </div>
+      );
+    };
+
+    // MAIN APP
+    function SpanishMusicLearningApp() {
+      // Lyrics stored separately by song ID
+      const [songLyrics, setSongLyrics] = useState(() => {
+        const saved = localStorage.getItem('ritmolearn-lyrics');
+        return saved ? JSON.parse(saved) : {};
+      });
+      
+      const [currentScreen, setCurrentScreen] = useState('home');
+      const [selectedSong, setSelectedSong] = useState(null);
+      const [difficulty, setDifficulty] = useState('all');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [vocabulary, setVocabulary] = useState(() => {
+        const saved = localStorage.getItem('ritmolearn-vocabulary');
+        return saved ? JSON.parse(saved) : [];
+      });
+      const [learnedWords, setLearnedWords] = useState(() => {
+        const saved = localStorage.getItem('ritmolearn-learned');
+        return saved ? new Set(JSON.parse(saved)) : new Set();
+      });
+      const [currentLyricIndex, setCurrentLyricIndex] = useState(0);
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [showTranslation, setShowTranslation] = useState(true);
+      const [selectedWord, setSelectedWord] = useState(null);
+      const [playerReady, setPlayerReady] = useState(false);
+      const [quizMode, setQuizMode] = useState(false);
+      const [quizQuestion, setQuizQuestion] = useState(null);
+      const [quizScore, setQuizScore] = useState({ correct: 0, total: 0 });
+      const [streak] = useState(7);
+      const [scrollProgress, setScrollProgress] = useState(0);
+      
+      // Lyrics editor state
+      const [showLyricsEditor, setShowLyricsEditor] = useState(false);
+      const [lyricsInput, setLyricsInput] = useState('');
+      const [songDuration, setSongDuration] = useState('');
+      const [editorMode, setEditorMode] = useState('paste');
+      const [editingLineIndex, setEditingLineIndex] = useState(null);
+      const [translationInput, setTranslationInput] = useState('');
+      const [syncMode, setSyncMode] = useState(false);
+      
+      const playerRef = useRef(null);
+      const intervalRef = useRef(null);
+      const scrollRef = useRef(null);
+
+      // Save lyrics to localStorage
+      useEffect(() => {
+        localStorage.setItem('ritmolearn-lyrics', JSON.stringify(songLyrics));
+      }, [songLyrics]);
+
+      useEffect(() => {
+        localStorage.setItem('ritmolearn-vocabulary', JSON.stringify(vocabulary));
+      }, [vocabulary]);
+
+      useEffect(() => {
+        localStorage.setItem('ritmolearn-learned', JSON.stringify([...learnedWords]));
+      }, [learnedWords]);
+
+      useEffect(() => {
+        const handleScroll = () => {
+          if (scrollRef.current) {
+            const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
+            setScrollProgress(Math.min(1, Math.max(0, scrollTop / (scrollHeight - clientHeight))));
+          }
+        };
+        const el = scrollRef.current;
+        if (el) { el.addEventListener('scroll', handleScroll); return () => el.removeEventListener('scroll', handleScroll); }
+      }, [currentScreen]);
+
+      useEffect(() => {
+        if (!window.YT) {
+          const tag = document.createElement('script');
+          tag.src = 'https://www.youtube.com/iframe_api';
+          document.head.appendChild(tag);
+        }
+        window.onYouTubeIframeAPIReady = () => setPlayerReady(true);
+        if (window.YT?.Player) setPlayerReady(true);
+      }, []);
+
+      useEffect(() => {
+        if (selectedSong && playerReady && currentScreen === 'player') {
+          if (playerRef.current) playerRef.current.destroy();
+          playerRef.current = new window.YT.Player('youtube-player', {
+            height: '100%', width: '100%', videoId: selectedSong.youtubeId,
+            playerVars: { autoplay: 0, controls: 1, modestbranding: 1, rel: 0, playsinline: 1 },
+            events: { onStateChange: (e) => setIsPlaying(e.data === window.YT.PlayerState.PLAYING) }
+          });
+        }
+      }, [selectedSong, playerReady, currentScreen]);
+
+      useEffect(() => {
+        if (isPlaying && playerRef.current && selectedSong?.lyrics?.length > 0) {
+          intervalRef.current = setInterval(() => {
+            const time = playerRef.current.getCurrentTime();
+            for (let i = selectedSong.lyrics.length - 1; i >= 0; i--) {
+              if (time >= (selectedSong.lyrics[i].time || 0)) { setCurrentLyricIndex(i); break; }
+            }
+          }, 500);
+        } else if (intervalRef.current) clearInterval(intervalRef.current);
+        return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+      }, [isPlaying, selectedSong]);
+
+      // Get songs with their lyrics
+      const getSongWithLyrics = (song) => ({
+        ...song,
+        lyrics: songLyrics[song.id] || []
+      });
+      
+      const getAllSongs = () => {
+        const all = [...songsDatabase.easy, ...songsDatabase.medium, ...songsDatabase.hard];
+        if (difficulty === 'all') return all.map(getSongWithLyrics);
+        return (songsDatabase[difficulty] || []).map(getSongWithLyrics);
+      };
+      
+      const getFilteredSongs = () => { 
+        const s = getAllSongs(); 
+        return searchQuery ? s.filter(x => x.title.toLowerCase().includes(searchQuery.toLowerCase()) || x.artist.toLowerCase().includes(searchQuery.toLowerCase())) : s; 
+      };
+      
+      const addToVocabulary = (word, songTitle) => { 
+        if (!vocabulary.find(v => v.text === word.text)) {
+          setVocabulary([...vocabulary, { ...word, songTitle }]); 
+        }
+      };
+      
+      const markAsLearned = (text) => setLearnedWords(new Set([...learnedWords, text]));
+      const markAsUnlearned = (text) => { const newSet = new Set(learnedWords); newSet.delete(text); setLearnedWords(newSet); };
+      const removeFromVocabulary = (text) => { setVocabulary(vocabulary.filter(v => v.text !== text)); const newSet = new Set(learnedWords); newSet.delete(text); setLearnedWords(newSet); };
+
+      // Update song lyrics
+      const updateSongLyrics = (songId, newLyrics) => {
+        setSongLyrics(prev => ({
+          ...prev,
+          [songId]: newLyrics
+        }));
+        if (selectedSong?.id === songId) {
+          setSelectedSong({ ...selectedSong, lyrics: newLyrics });
+        }
+      };
+
+      // Parse duration string to seconds
+      const parseDuration = (durationStr) => {
+        if (!durationStr) return 240;
+        const parts = durationStr.split(':');
+        if (parts.length === 2) {
+          return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+        }
+        return parseInt(durationStr) || 240;
+      };
+
+      // Parse pasted lyrics
+      const parseLyrics = (text, durationStr) => {
+        const lines = text.split('\n');
+        const totalSeconds = parseDuration(durationStr);
+        
+        const parsedLines = [];
+        let i = 0;
+        
+        while (i < lines.length) {
+          const currentLine = lines[i];
+          
+          if (!currentLine.trim()) { i++; continue; }
+          if (currentLine.trim().startsWith('[') && currentLine.trim().endsWith(']')) { i++; continue; }
+          if (currentLine.trim().toLowerCase().includes('same meaning') || currentLine.trim().toLowerCase().includes('same as above')) { i++; continue; }
+          if (currentLine.startsWith(' ') || currentLine.startsWith('\t')) { i++; continue; }
+          
+          const spanishLine = currentLine.trim();
+          let englishLine = '';
+          
+          if (i + 1 < lines.length) {
+            const nextLine = lines[i + 1];
+            if (nextLine.startsWith(' ') || nextLine.startsWith('\t')) {
+              englishLine = nextLine.trim();
+              i += 2;
+            } else {
+              i += 1;
+            }
+          } else {
+            i += 1;
+          }
+          
+          if (spanishLine) {
+            parsedLines.push({ spanish: spanishLine, english: englishLine });
+          }
+        }
+        
+        const startBuffer = 5;
+        const endBuffer = 10;
+        const availableTime = totalSeconds - startBuffer - endBuffer;
+        const timePerLine = parsedLines.length > 1 ? availableTime / (parsedLines.length - 1) : availableTime;
+        
+        return parsedLines.map((line, index) => ({
+          ...line,
+          time: Math.round(startBuffer + (index * timePerLine)),
+        }));
+      };
+
+      // Parse LRC format
+      const parseLRC = (text) => {
+        const lines = text.split('\n');
+        const parsedLines = [];
+        
+        for (const line of lines) {
+          const match = line.match(/^\[(\d{1,2}):(\d{2})(?:[.:]\d{2,3})?\]\s*(.*)$/);
+          if (match) {
+            const minutes = parseInt(match[1]);
+            const seconds = parseInt(match[2]);
+            const lyricText = match[3].trim();
+            
+            if (lyricText) {
+              parsedLines.push({
+                time: minutes * 60 + seconds,
+                spanish: lyricText,
+                english: '',
+              });
+            }
+          }
+        }
+        
+        return parsedLines;
+      };
+
+      // Save lyrics from editor
+      const saveLyrics = () => {
+        if (selectedSong && lyricsInput.trim()) {
+          let parsedLyrics;
+          
+          if (editorMode === 'lrc') {
+            parsedLyrics = parseLRC(lyricsInput);
+          } else {
+            parsedLyrics = parseLyrics(lyricsInput, songDuration || '4:00');
+          }
+          
+          if (parsedLyrics.length > 0) {
+            updateSongLyrics(selectedSong.id, parsedLyrics);
+            setShowLyricsEditor(false);
+            setLyricsInput('');
+            setSongDuration('');
+            setEditorMode('paste');
+          }
+        }
+      };
+
+      // Get current time from YouTube player
+      const getCurrentVideoTime = () => {
+        if (playerRef.current && playerRef.current.getCurrentTime) {
+          return Math.floor(playerRef.current.getCurrentTime());
+        }
+        return 0;
+      };
+
+      // Set timestamp for a line
+      const setTimestampToNow = (lineIndex) => {
+        if (selectedSong) {
+          const currentTime = getCurrentVideoTime();
+          const newLyrics = [...selectedSong.lyrics];
+          newLyrics[lineIndex] = { ...newLyrics[lineIndex], time: currentTime };
+          updateSongLyrics(selectedSong.id, newLyrics);
+        }
+      };
+
+      // Update translation for a line
+      const saveLineTranslation = (lineIndex, translation) => {
+        if (selectedSong) {
+          const newLyrics = [...selectedSong.lyrics];
+          newLyrics[lineIndex] = { ...newLyrics[lineIndex], english: translation };
+          updateSongLyrics(selectedSong.id, newLyrics);
+        }
+        setEditingLineIndex(null);
+        setTranslationInput('');
+      };
+
+      // Delete all lyrics for a song
+      const deleteSongLyrics = () => {
+        if (selectedSong && confirm('Delete all lyrics for this song?')) {
+          updateSongLyrics(selectedSong.id, []);
+          setSelectedSong({ ...selectedSong, lyrics: [] });
+        }
+      };
+
+      const startQuiz = () => {
+        if (vocabulary.length < 4) { alert('Add at least 4 words to start a quiz!'); return; }
+        setQuizMode(true);
+        generateQuizQuestion();
+      };
+
+      const generateQuizQuestion = () => {
+        const shuffled = [...vocabulary].sort(() => Math.random() - 0.5);
+        const wordsWithTranslations = shuffled.filter(w => w.translation);
+        if (wordsWithTranslations.length < 4) {
+          alert('Add translations to at least 4 words to quiz!');
+          setQuizMode(false);
+          return;
+        }
+        setQuizQuestion({ 
+          word: wordsWithTranslations[0].text, 
+          correctAnswer: wordsWithTranslations[0].translation, 
+          options: wordsWithTranslations.slice(0, 4).map(w => w.translation).sort(() => Math.random() - 0.5) 
+        });
+      };
+
+      const handleQuizAnswer = (ans) => {
+        const correct = ans === quizQuestion.correctAnswer;
+        setQuizScore({ correct: quizScore.correct + (correct ? 1 : 0), total: quizScore.total + 1 });
+        if (correct) markAsLearned(quizQuestion.word);
+        setTimeout(generateQuizQuestion, 800);
+      };
+
+      const textColor = scrollProgress > 0.5 ? 'text-white' : 'text-gray-900';
+      const subColor = scrollProgress > 0.5 ? 'text-gray-200' : 'text-gray-600';
+
+      const styles = `
+        @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slideUp { animation: slideUp 0.4s ease-out forwards; }
+        .glass { background: rgba(255,255,255,0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.5); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .glass-dark { background: rgba(0,0,0,0.65); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.15); }
+        .text-shadow { text-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+        * { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+        input, button, textarea { font-size: 16px !important; }
+      `;
+
+      // HOME
+      const renderHome = () => (
+        <div ref={scrollRef} className="min-h-screen pb-28 overflow-y-auto relative z-10" style={{ WebkitOverflowScrolling: 'touch' }}>
+          <style>{styles}</style>
+          <AnimatedBeachBackground scrollProgress={scrollProgress} />
+          <div className="relative z-10 px-4 pt-12 pb-4">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h1 className={`text-2xl font-bold text-shadow ${textColor}`}>Ritmo<span className="text-teal-500">Learn</span></h1>
+                <p className={`text-sm text-shadow ${subColor}`}>Learn Spanish through music 🌴</p>
+              </div>
+              <div className="flex gap-2">
+                <div className="glass px-3 py-2 rounded-full flex items-center gap-1.5 shadow-sm">
+                  <span>🔥</span><span className="font-semibold text-gray-800">{streak}</span>
+                </div>
+                <button onClick={() => setCurrentScreen('profile')} className="w-10 h-10 rounded-full bg-gradient-to-br from-teal-400 to-cyan-500 flex items-center justify-center shadow-md active:scale-95 transition-transform">
+                  <User size={18} className="text-white" />
+                </button>
+              </div>
+            </div>
+
+            <div className="relative mb-5">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+              <input type="text" placeholder="Search songs..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+                className="w-full bg-white/90 text-gray-800 placeholder-gray-500 pl-11 pr-4 py-3.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-teal-400/50 shadow-sm" />
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 mb-5">
+              {[{ v: vocabulary.length, l: 'Saved', c: 'teal' }, { v: learnedWords.size, l: 'Mastered', c: 'orange' }, { v: getAllSongs().length, l: 'Songs', c: 'pink' }].map((s, i) => (
+                <div key={i} className="glass rounded-2xl p-3 text-center shadow-sm">
+                  <p className={`text-xl font-bold text-${s.c}-600`}>{s.v}</p>
+                  <p className="text-xs text-gray-600 font-medium">{s.l}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-2 mb-5 overflow-x-auto pb-1 -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>
+              {['all', 'easy', 'medium', 'hard'].map(l => (
+                <button key={l} onClick={() => setDifficulty(l)}
+                  className={`px-5 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all active:scale-95 ${difficulty === l ? 'bg-teal-500 text-white shadow-lg' : 'glass text-gray-700'}`}>
+                  {l === 'all' ? '🎵 All' : l === 'easy' ? '🌱 Easy' : l === 'medium' ? '🌿 Medium' : '🌳 Hard'}
+                </button>
+              ))}
+            </div>
+
+            <h2 className={`text-lg font-bold mb-3 text-shadow ${textColor}`}>Featured Songs</h2>
+            <div className="space-y-3 pb-4">
+              {getFilteredSongs().map((song, i) => (
+                <div key={song.id} onClick={() => { setSelectedSong(getSongWithLyrics(song)); setCurrentScreen('player'); setCurrentLyricIndex(0); setScrollProgress(0); }}
+                  className="animate-slideUp glass rounded-2xl p-4 flex items-center gap-4 cursor-pointer active:scale-[0.98] transition-transform shadow-sm"
+                  style={{ animationDelay: `${i * 0.08}s` }}>
+                  <div className="w-14 h-14 rounded-xl flex items-center justify-center shadow-md flex-shrink-0" style={{ background: `linear-gradient(135deg, ${song.coverColor}, ${song.coverColor}88)` }}>
+                    <Music className="text-white" size={24} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-gray-800 truncate">{song.title}</h3>
+                    <p className="text-sm text-gray-600 truncate">{song.artist}</p>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${song.difficulty === 'Easy' ? 'bg-green-100 text-green-700' : song.difficulty === 'Medium' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}`}>{song.difficulty}</span>
+                      <span className="text-xs text-gray-500 font-medium">
+                        {song.lyrics?.length > 0 ? `${song.lyrics.length} lines` : 'No lyrics yet'}
+                      </span>
+                    </div>
+                  </div>
+                  <Play className="text-teal-600 flex-shrink-0" size={22} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+
+      // PLAYER
+      const renderPlayer = () => {
+        if (!selectedSong) return null;
+        const hasLyrics = selectedSong.lyrics && selectedSong.lyrics.length > 0;
+        
+        return (
+          <div ref={scrollRef} className="min-h-screen overflow-y-auto relative z-10" style={{ WebkitOverflowScrolling: 'touch', paddingBottom: '120px' }}>
+            <style>{styles}</style>
+            <AnimatedBeachBackground scrollProgress={scrollProgress} />
+            <div className="relative z-10">
+              <div className="sticky top-0 z-20 glass px-4 py-3" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+                <div className="flex items-center justify-between">
+                  <button onClick={() => { setCurrentScreen('home'); setSelectedSong(null); setScrollProgress(0); setSyncMode(false); if (playerRef.current) playerRef.current.destroy(); }}
+                    className="w-10 h-10 rounded-full bg-white/30 flex items-center justify-center active:scale-95 transition-transform">
+                    <ChevronLeft className="text-gray-700" size={24} />
+                  </button>
+                  <div className="text-center flex-1 mx-3">
+                    <h2 className="font-bold text-sm text-gray-800 truncate">{selectedSong.title}</h2>
+                    <p className="text-xs text-gray-600">{selectedSong.artist}</p>
+                  </div>
+                  <button onClick={() => setShowTranslation(!showTranslation)} className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition-transform ${showTranslation ? 'bg-teal-500' : 'bg-white/30'}`}>
+                    <Book className={showTranslation ? 'text-white' : 'text-gray-700'} size={20} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="px-4 my-4">
+                <div className="aspect-video rounded-2xl overflow-hidden bg-black shadow-xl">
+                  <div id="youtube-player" className="w-full h-full" />
+                </div>
+              </div>
+
+              {/* Lyrics Section */}
+              <div className="px-4 space-y-3">
+                <div className="glass rounded-xl px-4 py-3 flex items-center justify-between">
+                  <h3 className="font-bold text-sm flex items-center gap-2 text-gray-800">
+                    <Music size={18} className="text-teal-500" /> 
+                    {hasLyrics ? `${selectedSong.lyrics.length} lines` : 'No lyrics yet'}
+                  </h3>
+                  <div className="flex gap-2">
+                    {hasLyrics && (
+                      <>
+                        <button 
+                          onClick={() => setSyncMode(!syncMode)} 
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 active:scale-95 ${syncMode ? 'bg-orange-500 text-white' : 'bg-orange-100 text-orange-700'}`}
+                        >
+                          ⏱ {syncMode ? 'Done' : 'Sync'}
+                        </button>
+                        <button onClick={deleteSongLyrics} className="text-red-500 p-2 rounded-lg active:bg-red-50">
+                          <Trash2 size={18} />
+                        </button>
+                      </>
+                    )}
+                    <button onClick={() => { setLyricsInput(hasLyrics ? selectedSong.lyrics.map(l => l.spanish).join('\n') : ''); setShowLyricsEditor(true); }}
+                      className="bg-teal-500 text-white px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1 active:scale-95">
+                      {hasLyrics ? <Edit3 size={14} /> : <Plus size={14} />}
+                      {hasLyrics ? 'Edit' : 'Add Lyrics'}
+                    </button>
+                  </div>
+                </div>
+                
+                {syncMode && hasLyrics && (
+                  <div className="bg-orange-50 rounded-xl px-4 py-3 border border-orange-200">
+                    <p className="text-xs text-orange-800">
+                      <strong>Sync Mode:</strong> Play the song, then tap ⏱ on each line when you hear it to set perfect timestamps!
+                    </p>
+                  </div>
+                )}
+                
+                {hasLyrics ? (
+                  <>
+                    {selectedSong.lyrics.map((line, idx) => (
+                      <div key={idx} className={`rounded-2xl p-4 transition-all duration-300 ${currentLyricIndex === idx ? 'bg-gradient-to-r from-teal-500 to-cyan-500 border-2 border-teal-300 scale-[1.02] shadow-xl' : 'glass'}`}>
+                        
+                        {syncMode && (
+                          <div className="flex items-center gap-2 mb-2">
+                            <button 
+                              onClick={() => setTimestampToNow(idx)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-transform ${currentLyricIndex === idx ? 'bg-white/30 text-white' : 'bg-orange-100 text-orange-700 hover:bg-orange-200'}`}
+                            >
+                              ⏱ {line.time > 0 ? `${Math.floor(line.time / 60)}:${String(Math.floor(line.time % 60)).padStart(2, '0')}` : 'Tap to set'}
+                            </button>
+                            <span className={`text-xs ${currentLyricIndex === idx ? 'text-white/70' : 'text-gray-500'}`}>Line {idx + 1}</span>
+                          </div>
+                        )}
+                        
+                        <div className="flex flex-wrap gap-1.5 mb-2">
+                          {line.spanish.split(/\s+/).map((word, wi) => (
+                            <button key={wi} onClick={() => { 
+                              const cleanWord = word.replace(/[.,!?¿¡'"()]/g, '');
+                              if (cleanWord) {
+                                setSelectedWord({ text: cleanWord, translation: '' }); 
+                                addToVocabulary({ text: cleanWord, translation: '' }, selectedSong.title); 
+                              }
+                            }}
+                              className={`px-2 py-1 rounded-lg text-base font-semibold transition-all active:scale-95 ${
+                                currentLyricIndex === idx 
+                                  ? 'bg-white/30 text-white' 
+                                  : learnedWords.has(word.replace(/[.,!?¿¡'"()]/g, '')) 
+                                    ? 'bg-green-200 text-green-800' 
+                                    : 'bg-white/60 text-gray-800'
+                              }`}>
+                              {word}
+                            </button>
+                          ))}
+                        </div>
+                        
+                        {syncMode && editingLineIndex === idx ? (
+                          <div className="flex gap-2 mt-2">
+                            <input
+                              type="text"
+                              value={translationInput}
+                              onChange={(e) => setTranslationInput(e.target.value)}
+                              placeholder="Enter English translation..."
+                              className="flex-1 bg-white/80 text-gray-800 px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+                              autoFocus
+                            />
+                            <button onClick={() => saveLineTranslation(idx, translationInput)} className="bg-teal-500 text-white px-3 py-2 rounded-lg active:scale-95">
+                              <Save size={16} />
+                            </button>
+                            <button onClick={() => { setEditingLineIndex(null); setTranslationInput(''); }} className="bg-gray-300 text-gray-700 px-3 py-2 rounded-lg active:scale-95">
+                              <X size={16} />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-between">
+                            {showTranslation && line.english ? (
+                              <p className={`text-sm italic flex-1 ${currentLyricIndex === idx ? 'text-white/90' : 'text-gray-600'}`}>{line.english}</p>
+                            ) : showTranslation ? (
+                              <p className={`text-sm italic flex-1 ${currentLyricIndex === idx ? 'text-white/60' : 'text-gray-400'}`}>{syncMode ? 'Tap ✏️ to add translation' : ''}</p>
+                            ) : null}
+                            {syncMode && (
+                              <button onClick={() => { setEditingLineIndex(idx); setTranslationInput(line.english || ''); }}
+                                className={`p-1.5 rounded active:scale-95 ${currentLyricIndex === idx ? 'text-white/80' : 'text-teal-500'}`}>
+                                <Edit3 size={16} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        
+                        {currentLyricIndex === idx && !syncMode && (
+                          <div className="flex items-center gap-1.5 mt-2 text-white/80 text-xs font-semibold">
+                            <Music size={12} className="animate-pulse" /> Now playing
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <div className="glass rounded-2xl p-8 text-center">
+                    <Music className="text-gray-400 mx-auto mb-3" size={48} />
+                    <h3 className="font-semibold text-gray-800 mb-2">No Lyrics Added</h3>
+                    <p className="text-sm text-gray-600 mb-4">Paste lyrics to start learning!</p>
+                    <button onClick={() => setShowLyricsEditor(true)}
+                      className="bg-gradient-to-r from-teal-500 to-cyan-500 text-white px-6 py-3 rounded-xl font-semibold flex items-center gap-2 mx-auto active:scale-95">
+                      <Plus size={20} /> Add Lyrics
+                    </button>
+                  </div>
+                )}
+                
+                <div className="h-8"></div>
+              </div>
+            </div>
+
+            {/* Word Detail Modal */}
+            {selectedWord && (
+              <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setSelectedWord(null)}>
+                <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl" onClick={e => e.stopPropagation()}>
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h3 className="text-2xl font-bold text-gray-800">{selectedWord.text}</h3>
+                      {selectedWord.translation && <p className="text-teal-600 text-lg font-medium">{selectedWord.translation}</p>}
+                    </div>
+                    <button onClick={() => setSelectedWord(null)} className="text-gray-400 p-1"><X size={24} /></button>
+                  </div>
+                  <div className="space-y-3">
+                    {learnedWords.has(selectedWord.text) ? (
+                      <button onClick={() => { markAsUnlearned(selectedWord.text); setSelectedWord(null); }}
+                        className="w-full bg-orange-500 text-white py-3.5 rounded-2xl font-semibold flex items-center justify-center gap-2 active:scale-[0.98]">
+                        <Undo2 size={20} /> Mark as Unlearned
+                      </button>
+                    ) : (
+                      <button onClick={() => { markAsLearned(selectedWord.text); setSelectedWord(null); }}
+                        className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 text-white py-3.5 rounded-2xl font-semibold flex items-center justify-center gap-2 active:scale-[0.98]">
+                        <Check size={20} /> Mark as Learned
+                      </button>
+                    )}
+                    <button onClick={() => setSelectedWord(null)} className="w-full bg-gray-100 text-gray-700 py-3.5 rounded-2xl font-semibold flex items-center justify-center gap-2 active:scale-[0.98]">
+                      <Bookmark size={20} /> Added to Vocabulary
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Lyrics Editor Modal */}
+            {showLyricsEditor && (
+              <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowLyricsEditor(false)}>
+                <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-xl font-bold text-gray-800">Add Lyrics</h3>
+                    <button onClick={() => setShowLyricsEditor(false)} className="text-gray-400 p-1"><X size={24} /></button>
+                  </div>
+                  
+                  <div className="flex gap-2 mb-4">
+                    <button onClick={() => setEditorMode('paste')} className={`flex-1 py-2 px-4 rounded-xl font-semibold text-sm transition-all ${editorMode === 'paste' ? 'bg-teal-500 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                      📋 Paste Lyrics
+                    </button>
+                    <button onClick={() => setEditorMode('lrc')} className={`flex-1 py-2 px-4 rounded-xl font-semibold text-sm transition-all ${editorMode === 'lrc' ? 'bg-teal-500 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                      ⏱ LRC Import
+                    </button>
+                  </div>
+                  
+                  {editorMode === 'paste' ? (
+                    <>
+                      <div className="bg-teal-50 rounded-xl p-3 mb-4">
+                        <p className="text-xs text-teal-700">Paste lyrics with Spanish line, then English translation (indented) on the next line.</p>
+                      </div>
+                      <div className="mb-4">
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">Song Duration <span className="text-gray-400 font-normal">(e.g., 4:03)</span></label>
+                        <input type="text" value={songDuration} onChange={(e) => setSongDuration(e.target.value)} placeholder="4:03"
+                          className="w-full bg-gray-50 text-gray-800 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-2 focus:ring-teal-400" />
+                      </div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Lyrics (Spanish + English)</label>
+                      <textarea value={lyricsInput} onChange={(e) => setLyricsInput(e.target.value)}
+                        placeholder="Yo te miro y se me corta la respiración&#10; I look at you and my breath gets taken away"
+                        className="flex-1 min-h-[180px] bg-gray-50 text-gray-800 p-4 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none" />
+                    </>
+                  ) : (
+                    <>
+                      <div className="bg-purple-50 rounded-xl p-3 mb-4">
+                        <p className="text-xs text-purple-700"><strong>LRC format</strong> has perfect timestamps! Find at: syair.info, lrclib.net</p>
+                      </div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">LRC Content</label>
+                      <textarea value={lyricsInput} onChange={(e) => setLyricsInput(e.target.value)}
+                        placeholder="[00:15.50] Yo te miro y se me corta la respiración"
+                        className="flex-1 min-h-[200px] bg-gray-50 text-gray-800 p-4 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-purple-400 resize-none" />
+                    </>
+                  )}
+                  
+                  <div className="flex gap-3 mt-4">
+                    <button onClick={() => { setShowLyricsEditor(false); setEditorMode('paste'); setLyricsInput(''); }} className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold active:scale-[0.98]">Cancel</button>
+                    <button onClick={saveLyrics} disabled={!lyricsInput.trim()} 
+                      className={`flex-1 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 active:scale-[0.98] ${lyricsInput.trim() ? 'bg-gradient-to-r from-teal-500 to-cyan-500 text-white' : 'bg-gray-200 text-gray-400'}`}>
+                      <Save size={18} /> Save
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      // VOCABULARY
+      const renderVocabulary = () => (
+        <div ref={scrollRef} className="min-h-screen pb-28 overflow-y-auto relative z-10" style={{ WebkitOverflowScrolling: 'touch' }}>
+          <style>{styles}</style>
+          <AnimatedBeachBackground scrollProgress={scrollProgress} />
+          <div className="relative z-10 px-4 pt-12 pb-4">
+            <h1 className={`text-2xl font-bold mb-1 text-shadow ${textColor}`}>My Vocabulary</h1>
+            <p className={`mb-5 text-sm text-shadow ${subColor}`}>{vocabulary.length} saved • {learnedWords.size} mastered</p>
+
+            {vocabulary.length > 0 ? (
+              <>
+                <button onClick={startQuiz} className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 text-white py-4 rounded-2xl font-bold mb-5 flex items-center justify-center gap-2 shadow-lg active:scale-[0.98]">
+                  <Trophy size={20} /> Practice Quiz
+                </button>
+                <div className="space-y-3">
+                  {vocabulary.map((w, i) => (
+                    <div key={i} className="glass rounded-2xl p-4 shadow-sm">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-bold text-gray-800 text-lg">{w.text}</h3>
+                          {w.translation ? <p className="text-teal-600 font-medium">{w.translation}</p> : <p className="text-gray-400 text-sm italic">No translation</p>}
+                          <p className="text-xs text-gray-500 mt-1">from: {w.songTitle}</p>
+                        </div>
+                        <div className="flex flex-col gap-2">
+                          {learnedWords.has(w.text) ? (
+                            <button onClick={() => markAsUnlearned(w.text)} className="bg-green-100 text-green-700 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 active:scale-95">
+                              <Check size={14} /> Mastered
+                            </button>
+                          ) : (
+                            <button onClick={() => markAsLearned(w.text)} className="bg-teal-100 text-teal-700 px-3 py-2 rounded-xl text-xs font-semibold active:scale-95">Mark Learned</button>
+                          )}
+                          <button onClick={() => removeFromVocabulary(w.text)} className="text-red-400 text-xs font-medium text-center active:scale-95">Remove</button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="text-center py-16 glass rounded-3xl shadow-sm">
+                <Book className="text-gray-400 mx-auto mb-4" size={48} />
+                <p className="text-gray-800 font-semibold">No words saved yet</p>
+                <p className="text-sm text-gray-600 mt-1">Tap words while listening to add them</p>
+              </div>
+            )}
+          </div>
+
+          {quizMode && quizQuestion && (
+            <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl">
+                <div className="flex justify-between items-center mb-6">
+                  <div><span className="text-green-500 font-bold text-lg">{quizScore.correct}</span><span className="text-gray-400"> / {quizScore.total}</span></div>
+                  <button onClick={() => { setQuizMode(false); setQuizScore({ correct: 0, total: 0 }); }} className="text-gray-400 p-1"><X size={24} /></button>
+                </div>
+                <p className="text-center text-gray-500 text-sm mb-2">What does this mean?</p>
+                <p className="text-center text-3xl font-bold text-gray-800 mb-8">{quizQuestion.word}</p>
+                <div className="space-y-3">
+                  {quizQuestion.options.map((o, i) => (
+                    <button key={i} onClick={() => handleQuizAnswer(o)} className="w-full bg-gray-100 text-gray-800 py-4 px-4 rounded-2xl font-semibold text-left active:bg-gray-200">{o}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+
+      // PROGRESS
+      const renderProgress = () => {
+        const allSongs = getAllSongs();
+        const songsWithLyrics = allSongs.filter(s => s.lyrics?.length > 0);
+        const totalLines = songsWithLyrics.reduce((s, x) => s + (x.lyrics?.length || 0), 0);
+        const pct = vocabulary.length > 0 ? Math.round((learnedWords.size / vocabulary.length) * 100) : 0;
+        
+        return (
+          <div ref={scrollRef} className="min-h-screen pb-28 overflow-y-auto relative z-10" style={{ WebkitOverflowScrolling: 'touch' }}>
+            <style>{styles}</style>
+            <AnimatedBeachBackground scrollProgress={scrollProgress} />
+            <div className="relative z-10 px-4 pt-12 pb-4">
+              <h1 className={`text-2xl font-bold mb-5 text-shadow ${textColor}`}>Your Progress</h1>
+
+              <div className="glass rounded-3xl p-5 mb-5 border-2 border-teal-400/40 shadow-md">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h2 className="font-bold text-gray-800 text-lg">Words Mastered</h2>
+                    <p className="text-sm text-gray-600">{learnedWords.size} of {vocabulary.length}</p>
+                  </div>
+                  <div className="text-4xl font-bold text-teal-500">{pct}%</div>
+                </div>
+                <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-teal-400 to-cyan-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 mb-5">
+                <div className="glass rounded-2xl p-4 flex items-center gap-3 shadow-sm">
+                  <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center text-2xl">🔥</div>
+                  <div><p className="text-2xl font-bold text-gray-800">{streak}</p><p className="text-xs text-gray-600">Day Streak</p></div>
+                </div>
+                <div className="glass rounded-2xl p-4 flex items-center gap-3 shadow-sm">
+                  <div className="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center"><Trophy className="text-purple-500" size={24} /></div>
+                  <div><p className="text-2xl font-bold text-gray-800">{quizScore.correct}</p><p className="text-xs text-gray-600">Quiz Correct</p></div>
+                </div>
+              </div>
+
+              <h3 className={`font-bold mb-3 text-shadow ${textColor}`}>Song Progress</h3>
+              <div className="space-y-3">
+                {allSongs.map(song => {
+                  const hasLyrics = song.lyrics?.length > 0;
+                  const words = hasLyrics ? song.lyrics.flatMap(l => l.spanish.split(/\s+/).map(w => w.replace(/[.,!?¿¡'"]/g, ''))) : [];
+                  const learned = words.filter(w => learnedWords.has(w)).length;
+                  const sp = words.length > 0 ? Math.round((learned / words.length) * 100) : 0;
+                  return (
+                    <div key={song.id} className="glass rounded-2xl p-4 shadow-sm">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: song.coverColor }}><Music className="text-white" size={16} /></div>
+                          <div>
+                            <h4 className="font-semibold text-sm text-gray-800">{song.title}</h4>
+                            <p className="text-xs text-gray-600">{hasLyrics ? `${song.lyrics.length} lines` : 'No lyrics'}</p>
+                          </div>
+                        </div>
+                        <span className="text-teal-600 font-bold">{sp}%</span>
+                      </div>
+                      <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div className="h-full bg-gradient-to-r from-teal-400 to-cyan-500 rounded-full" style={{ width: `${sp}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // PROFILE
+      const renderProfile = () => (
+        <div ref={scrollRef} className="min-h-screen pb-28 overflow-y-auto relative z-10" style={{ WebkitOverflowScrolling: 'touch' }}>
+          <style>{styles}</style>
+          <AnimatedBeachBackground scrollProgress={scrollProgress} />
+          <div className="relative z-10 px-4 pt-12 pb-4">
+            <div className="flex flex-col items-center mb-6">
+              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-teal-400 to-cyan-500 flex items-center justify-center mb-4 shadow-xl">
+                <User className="text-white" size={40} />
+              </div>
+              <h1 className={`text-2xl font-bold text-shadow ${textColor}`}>Spanish Learner</h1>
+              <p className={`text-shadow ${subColor}`}>Learning through music</p>
+              <div className="flex gap-2 mt-3">
+                <span className="bg-teal-100 text-teal-700 px-3 py-1.5 rounded-full text-sm font-semibold">Level {Math.floor(learnedWords.size / 10) + 1}</span>
+                <span className="bg-orange-100 text-orange-700 px-3 py-1.5 rounded-full text-sm font-semibold">🔥 {streak} streak</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 mb-6">
+              {[{ v: vocabulary.length, l: 'Words' }, { v: learnedWords.size, l: 'Mastered' }, { v: getAllSongs().filter(s => s.lyrics?.length > 0).length, l: 'Songs' }].map((s, i) => (
+                <div key={i} className="glass rounded-2xl p-4 text-center shadow-sm">
+                  <p className="text-2xl font-bold text-gray-800">{s.v}</p>
+                  <p className="text-xs text-gray-600">{s.l}</p>
+                </div>
+              ))}
+            </div>
+
+            <h3 className={`font-bold mb-3 text-shadow ${textColor}`}>Settings</h3>
+            <div className="space-y-3">
+              <button onClick={() => { 
+                if (confirm('Reset all progress? This will clear vocabulary and learned words.')) {
+                  setVocabulary([]); 
+                  setLearnedWords(new Set()); 
+                  setQuizScore({ correct: 0, total: 0 }); 
+                  localStorage.removeItem('ritmolearn-vocabulary');
+                  localStorage.removeItem('ritmolearn-learned');
+                }
+              }} className="w-full glass rounded-2xl p-4 flex items-center justify-between shadow-sm active:scale-[0.98]">
+                <div className="flex items-center gap-3"><RotateCcw className="text-red-500" size={20} /><span className="text-red-500 font-medium">Reset Progress</span></div>
+              </button>
+              <button onClick={() => { 
+                if (confirm('Reset all lyrics? This will remove lyrics from all songs.')) {
+                  setSongLyrics({});
+                  localStorage.removeItem('ritmolearn-lyrics');
+                }
+              }} className="w-full glass rounded-2xl p-4 flex items-center justify-between shadow-sm active:scale-[0.98]">
+                <div className="flex items-center gap-3"><Trash2 className="text-red-500" size={20} /><span className="text-red-500 font-medium">Reset All Lyrics</span></div>
+              </button>
+            </div>
+
+            <div className="mt-8 text-center">
+              <p className={`text-sm text-shadow ${subColor}`}>RitmoLearn v2.0 🌴</p>
+            </div>
+          </div>
+        </div>
+      );
+
+      // BOTTOM NAV
+      const renderNav = () => (
+        <div className="fixed bottom-0 left-0 right-0 z-30" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          <div className="bg-white/95 backdrop-blur-xl border-t border-gray-200 shadow-2xl">
+            <div className="max-w-lg mx-auto px-2 py-3 flex justify-around">
+              {[{ id: 'home', icon: Home, label: 'Home' }, { id: 'vocabulary', icon: Book, label: 'Words' }, { id: 'progress', icon: Trophy, label: 'Progress' }, { id: 'profile', icon: User, label: 'Profile' }].map(({ id, icon: Icon, label }) => (
+                <button key={id} onClick={() => { setCurrentScreen(id); setScrollProgress(0); setSelectedSong(null); setSyncMode(false); if (playerRef.current) playerRef.current.destroy(); }}
+                  className={`flex flex-col items-center gap-1 px-5 py-2 rounded-2xl transition-all active:scale-95 ${currentScreen === id ? 'bg-teal-100' : ''}`}>
+                  <Icon size={26} className={currentScreen === id ? 'text-teal-600' : 'text-gray-500'} strokeWidth={currentScreen === id ? 2.5 : 2} />
+                  <span className={`text-xs font-bold ${currentScreen === id ? 'text-teal-700' : 'text-gray-600'}`}>{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+
+      return (
+        <div className="max-w-lg mx-auto min-h-screen relative bg-gray-100">
+          {currentScreen === 'home' && renderHome()}
+          {currentScreen === 'player' && renderPlayer()}
+          {currentScreen === 'vocabulary' && renderVocabulary()}
+          {currentScreen === 'progress' && renderProgress()}
+          {currentScreen === 'profile' && renderProfile()}
+          {currentScreen !== 'player' && renderNav()}
+        </div>
+      );
+    }
+
+    ReactDOM.render(<SpanishMusicLearningApp />, document.getElementById('root'));
+  </script>
+</body>
+</html>
